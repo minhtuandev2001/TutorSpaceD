@@ -1,0 +1,19 @@
+# Tham chiếu tạm khi học cách trình bài — không commit
+_ref-learn-microservice/
+
+# Runtime (học viên tạo khi làm bài)
+web/node_modules/
+api/node_modules/
+web/.env
+api/.env
+web/.next/
+api/dist/
+**/node_modules/
+**/.env
+**/.env.local
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

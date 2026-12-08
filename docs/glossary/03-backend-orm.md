@@ -1,38 +1,73 @@
-# 03 — Backend: Server, TypeORM & kiến trúc code
+# 03 — Backend: NestJS, TypeORM & kiến trúc code
 
-> Mục lục: [API Route](#1) • [Middleware & Guard](#2) • [ORM](#3) • [Entity](#4) • [Repository](#5) • [QueryBuilder](#6) • [Migration](#7) • [Service Layer](#8) • [DTO & Validation (zod)](#9) • [BullMQ & Redis](#10)
+> Mục lục: [Module & Controller](#1) • [Guard, Pipe, Filter](#2) • [ORM](#3) • [Entity](#4) • [Repository](#5) • [QueryBuilder](#6) • [Migration](#7) • [Service Layer](#8) • [DTO & Validation](#9) • [BullMQ & Redis](#10)
 
-## 1. API Route {#1}
+Backend là ứng dụng **NestJS** trong folder `api/`. Next.js (`web/`) không có Route Handler nghiệp vụ và không kết nối database.
 
-Trong Next.js, backend nằm ngay trong dự án qua file `route.ts`:
+**ESM:** `api/package.json` có `"type": "module"`, `tsconfig` dùng `nodenext`. Import file trong dự án phải có đuôi `.js` (`import { X } from './x.js'`), dù nguồn là `.ts`. Import từ `node_modules` không thêm đuôi.
+
+## 1. Module & Controller {#1}
+
+Nest gom một phân hệ thành **module**: khai báo controller nào, service nào, entity nào được phép inject.
 
 ```
-app/api/classes/route.ts       → GET (danh sách), POST (tạo)
-app/api/classes/[id]/route.ts  → PATCH (sửa), DELETE (xóa)
+api/src/modules/classes/
+├── classes.module.ts
+├── classes.controller.ts      ← HTTP
+├── classes.service.ts         ← luật nghiệp vụ
+├── class.repository.ts        ← SQL
+├── dto/create-class.dto.ts
+└── entities/class.entity.ts
 ```
+
+Controller map URL + method. Prefix toàn cục là `api` (đặt trong `main.ts`), nên method dưới đây là `GET /api/classes`.
 
 ```typescript
-export async function GET(request: Request) {
-  const classes = await classRepository.findAll();
-  return Response.json({ data: classes });
+@Controller('classes')
+@UseGuards(JwtAuthGuard, RolesGuard)
+export class ClassesController {
+  constructor(private readonly classes: ClassesService) {}
+
+  @Get()
+  findAll(@CurrentUser() user: AuthUser) {
+    return this.classes.findAllFor(user);
+  }
+
+  @Post()
+  @Roles('tutor')
+  create(@Body() dto: CreateClassDto, @CurrentUser() user: AuthUser) {
+    return this.classes.create(dto, user.id);
+  }
 }
 ```
 
-## 2. Middleware & Guard {#2}
+Giá trị `return` đi qua interceptor và thành `{ data: ... }`. Controller không gọi `Response.json` tay.
 
-**Middleware** = cổng chặn chạy **trước** API/trang, dùng để kiểm tra đăng nhập, redirect. **Guard** = kiểm tra quyền chi tiết hơn: "request này vai trò gì? có thuộc lớp này không?".
+## 2. Guard, Pipe, Filter {#2}
 
-**Trong dự án:** middleware chặn toàn bộ `/tutor/*` chưa đăng nhập; API "tạo lớp" guard kiểm tra `role === 'tutor'`; API "xem bài tập" guard kiểm tra học sinh **có trong lớp đó** — không phải học sinh nào đăng nhập cũng xem được.
+Ba cổng của Nest, mỗi cổng một việc:
+
+| Cổng | Chạy khi nào | Việc trong dự án |
+|---|---|---|
+| **Pipe** (`ValidationPipe`) | Trước khi vào method | DTO sai → 400. Field lạ bị loại (`whitelist`) |
+| **Guard** | Trước controller | `JwtAuthGuard`: chưa đăng nhập → 401. `RolesGuard`: sai vai trò → 403 |
+| **Exception filter** | Khi có lỗi | Mọi lỗi thành `{ error: { message, code } }` |
+
+**Guard không thay service.** `RolesGuard` chỉ trả lời "có phải gia sư không". "Có phải gia sư **của lớp này** không" nằm trong service.
+
+Route công khai (`/auth/login`, `/health`) gắn `@Public()` để guard toàn cục bỏ qua.
+
+**Middleware của Next** (`web/src/middleware.ts`) chỉ redirect trang `/tutor`, `/student` khi thiếu cookie. Nó không phải nơi kiểm tra quyền API.
 
 ## 3. ORM {#3}
 
-**ORM (Object-Relational Mapping)** = viết code JS để làm việc với database thay vì viết SQL tay. "Bảng users" thành "class UserEntity". Lợi ích: type-safe, không lặp SQL, dễ chuyển đổi DB.
+**ORM (Object-Relational Mapping)** = viết class TypeScript cho bảng, thay vì viết SQL rời ở mọi nơi. "Bảng users" thành `UserEntity`.
 
-**Dự án dùng TypeORM** — chốt từ đầu dự án, mọi truy vấn qua QueryBuilder (xem mục 6).
+**Dự án dùng TypeORM 0.3**, đăng ký bằng `TypeOrmModule.forRoot` trong `AppModule`. `synchronize: false`. Truy vấn phức tạp đi qua QueryBuilder trong repository (mục 6).
 
 ## 4. Entity {#4}
 
-Class mô tả **1 bảng** trong database. Mỗi thuộc tính = 1 cột:
+Class mô tả **1 bảng**. Mỗi thuộc tính = 1 cột:
 
 ```typescript
 @Entity({ name: 'classes' })
@@ -54,16 +89,23 @@ export class ClassEntity {
 }
 ```
 
-**Trong dự án:** `ClassEntity` mô tả bảng `classes` — một lớp học với tên, màu, gia sư chủ nhiệm.
+**Trong dự án:** `ClassEntity` là bảng `classes` — tên, màu, gia sư chủ nhiệm. Entity để trong module sở hữu nó; `TypeOrmModule.forFeature([ClassEntity])` để repository được inject.
 
 ## 5. Repository {#5}
 
-Cửa sổ làm việc với 1 entity: chứa mọi cách truy vấn của bảng đó. Quy ước dự án: **Repository là nơi duy nhất chứa QueryBuilder**.
+Nơi **duy nhất** được viết QueryBuilder cho một bảng. Nest inject repository TypeORM vào class của mình — không kế thừa `@EntityRepository` (API đã bỏ).
 
 ```typescript
-export class ClassRepository extends Repository<ClassEntity> {
+@Injectable()
+export class ClassRepository {
+  constructor(
+    @InjectRepository(ClassEntity)
+    private readonly repo: Repository<ClassEntity>,
+  ) {}
+
   findMyClasses(teacherId: number) {
-    return this.createQueryBuilder('c')
+    return this.repo
+      .createQueryBuilder('c')
       .where('c.teacherId = :id', { id: teacherId })
       .orderBy('c.createdAt', 'DESC')
       .getMany();
@@ -71,74 +113,93 @@ export class ClassRepository extends Repository<ClassEntity> {
 }
 ```
 
-Vì sao tách riêng? Service chỉ nói *cần gì* ("lấy các lớp của thầy Minh"), Repository quyết định *lấy thế nào* (SQL nào, join gì). Đổi cách lấy không phải sửa service.
+Service nói *cần gì* ("lớp của thầy Minh"). Repository quyết định *lấy thế nào*. Đổi SQL không phải sửa service.
 
 ## 6. QueryBuilder {#6}
 
-Cách TypeORM cho phép **xây câu SQL từng mảnh** — dùng cho truy vấn phức tạp mà API thường của ORM không làm nổi:
+TypeORM ghép câu SQL từng mảnh — dùng khi `find()` không đủ (nhiều JOIN, điều kiện động, COUNT, CASE).
 
 ```typescript
-this.createQueryBuilder('s')                    // 's' là bí danh bảng sessions
+this.repo.createQueryBuilder('s')              // 's' là bí danh bảng sessions
   .leftJoinAndMapOne('s.class', ClassEntity, 'c', 'c.id = s.classId')
   .where('s.startsAt BETWEEN :from AND :to', { from, to })   // :from là tham số — chống SQL injection
   .orderBy('s.startsAt', 'ASC')
   .getMany();
 ```
 
-Khi nào dùng:
 | Tình huống | Dùng |
 |---|---|
-| CRUD đơn giản | `repository.find()`, `findOne()` |
-| JOIN nhiều bảng + điều kiện động + hàm SQL (COUNT, CASE WHEN) | **QueryBuilder** |
+| CRUD đơn giản | `repo.find()`, `findOne()` |
+| JOIN nhiều bảng + điều kiện động + hàm SQL | **QueryBuilder** |
 
-⚠️ Luôn truyền giá trị qua tham số `:param` — không nối chuỗi, tránh SQL injection.
+Luôn truyền giá trị qua `:param`. Không nối chuỗi SQL.
 
 ## 7. Migration {#7}
 
-**File mô tả thay đổi cấu trúc DB** (tạo bảng, thêm cột...), chạy có kiểm soát:
+File mô tả thay đổi cấu trúc DB. CLI dùng `DataSource` riêng, không chạy qua server Nest:
 
 ```bash
-# sinh migration sau khi sửa entity
-npx typeorm migration:generate -d src/db/data-source.ts src/db/migrations/AddClassTable
-
-# áp dụng vào DB
-npx typeorm migration:run
+# trong folder api/
+npx typeorm migration:generate -d src/database/data-source.ts src/database/migrations/AddClassTable
+npx typeorm migration:run -d src/database/data-source.ts
 ```
 
-**Quy tắc dự án:** `synchronize: false` luôn. Thay đổi schema = sửa entity → generate migration → review → run. Migration giống "git cho database": biết được ai sửa gì, rollback được khi sai.
+`data-source.ts` và `TypeOrmModule.forRoot` đọc **cùng** `DATABASE_URL` và cùng danh sách entity. Lệch hai nơi là migration sinh sai.
 
-## 8. Service Layer {#8}
+Migration là "git cho database": xem được ai sửa gì, rollback được khi sai.
 
-Lớp chứa **logic nghiệp vụ** giữa API route và repository: kiểm tra nghiệp vụ ("học sinh có thuộc lớp này không?", "hạn chót có ở tương lai không?"), gọi repository, phối hợp nhiều bước.
+## 8. Service {#8}
+
+Luật nghiệp vụ nằm giữa controller và repository: "học sinh có thuộc lớp này không?", "hạn chót có ở tương lai không?", gọi vài repository, xếp job, bắn thông báo.
 
 ```
-route.ts (nhận request) → service.ts (logic) → repository.ts (SQL)
+Controller (HTTP) → Service (luật) → Repository (SQL)
 ```
 
-Vì sao? API route chỉ lo HTTP; service test được logic không cần HTTP; repository chỉ lo SQL. Mỗi lớp một nhiệm vụ — sửa chỗ này không vỡ chỗ kia.
+Service không biết status HTTP chi tiết — nó ném `ForbiddenException`, `ConflictException`. Filter dịch thành JSON. Nhờ vậy service test được bằng cách gọi hàm, không cần bật HTTP.
 
-## 9. DTO & Validation (zod) {#9}
+## 9. DTO & Validation {#9}
 
-**DTO** = hình dạng dữ liệu nhận vào API. **zod** định nghĩa schema + tự kiểm tra:
+**DTO** là class mô tả body/query. **class-validator** gắn rule lên từng field. `ValidationPipe` chạy trước controller.
 
 ```typescript
-const createClassSchema = z.object({
-  name: z.string().min(1).max(120),
-  color: z.enum(['blue','cyan','amber','red','green','purple','pink','gray']),
-});
+export class CreateClassDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(120)
+  name: string;
 
-const dto = createClassSchema.parse(await request.json());
-// Sai → ném lỗi 400 với thông báo rõ ràng. Đúng → dto có type chuẩn cho TS.
+  @IsIn(['blue', 'cyan', 'amber', 'red', 'green', 'purple', 'pink', 'gray'])
+  color: string;
+}
 ```
 
-**Vì sao:** client gửi gì cũng không tin — validation ở server là lớp phòng thủ duy nhất thực sự.
+Sai → 400, body không vào service. `whitelist: true` bỏ field không khai báo; `forbidNonWhitelisted: true` thì field lạ là lỗi (chặn client gửi `role`, `teacherId` để tự nâng quyền).
+
+Form trên Next vẫn dùng **zod** (báo lỗi khi đang gõ). Hai schema không sinh từ một file — API mới là lớp phòng thủ thật. Đổi rule thì sửa DTO, đừng chỉ sửa zod.
 
 ## 10. BullMQ & Redis {#10}
 
-**Redis** = database trong RAM, nhanh, dùng làm cache và hàng đợi. **BullMQ** = thư viện hàng đợi trên Redis: gửi việc "chạy sau" và chạy định giờ.
+**Redis** = kho trong RAM cho hàng đợi. **BullMQ** (gói `@nestjs/bullmq`) = xếp việc "chạy sau" hoặc chạy định giờ.
+
+Trong API:
+
+```typescript
+@Injectable()
+export class MailProducer {
+  constructor(@InjectQueue('mail') private readonly mail: Queue) {}
+}
+
+@Processor('mail')
+export class MailProcessor extends WorkerHost {
+  async process(job: Job) { /* gửi email */ }
+}
+```
+
+Process worker là Nest `ApplicationContext` (`api/src/worker.ts`), không dùng file `.mjs` ngoài framework. Dev: `npm run start:worker`. Production: container `worker` trên VPS, cùng image với API, lệnh khác.
 
 **Trong dự án:**
-- Job **lặp định giờ**: 30 phút trước mỗi buổi → gửi email nhắc lịch.
-- Job **một lần**: khi gia sư kết thúc buổi → xếp việc export bảng trắng thành ảnh + upload R2.
+- Job lặp: 30 phút trước buổi học → email nhắc.
+- Job một lần: kết thúc buổi → xuất ảnh bảng trắng, upload R2.
 
-Vì sao cần hàng đợi? Gửi email mất 1-2 giây — nếu gửi ngay trong request, người dùng phải chờ. Xếp vào queue, phản hồi ngay, việc chạy ngầm.
+Gửi email mất 1–2 giây. Xếp queue rồi trả response ngay; việc chạy nền, có retry.

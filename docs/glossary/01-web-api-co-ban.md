@@ -19,7 +19,7 @@ Trình duyệt           ◄─ trả: HTML/CSS/JS + dữ liệu ──  Server
 |---|---|---|
 | Là gì | Phần người dùng nhìn thấy + bấm được | Phần "đầu bếp": xử lý logic, lưu dữ liệu |
 | Chạy ở đâu | Trình duyệt của người dùng | Server (máy chủ) |
-| Trong dự án | React/Next.js: giao diện lịch, form giao bài | API Routes: kiểm tra quyền, lưu bài nộp |
+| Trong dự án | Next.js (`web/`): lịch, form giao bài | NestJS (`api/`): kiểm tra quyền, lưu bài nộp |
 
 ## 3. HTTP {#3}
 
@@ -74,7 +74,7 @@ Vấn đề: HTTP không nhớ ai đang gọi (mỗi request là người lạ).
 - **Session:** thẻ chỉ chứa mã số, dữ liệu thật nằm ở server. Bảo mật cao, server phải nhớ.
 - **JWT (JSON Web Token):** thẻ là 1 chuỗi tự chứa thông tin (ai, vai trò gì, hết hạn khi nào), có chữ ký chống giả mạo. Server không cần nhớ gì.
 
-**Trong dự án:** Auth.js dùng **session JWT**. Khi học sinh đăng nhập xong, mỗi lần gọi API có kèm token → server đọc token biết "đây là An, vai trò student, vào được lớp 12".
+**Trong dự án:** Nest ký **JWT** và gửi qua cookie `access_token` (httpOnly). Trình duyệt tự gửi cookie mỗi lần gọi `/api`. API đọc token, tải user trong DB, biết "đây là An, vai trò student". JavaScript trên trang không đọc được cookie đó.
 
 ## 7. HTTPS {#7}
 
@@ -82,4 +82,6 @@ HTTP có mã hóa (tiếng Việt: HTTP có "S" = Secure). Bắt buộc khi có 
 
 ## 8. CORS {#8}
 
-Trình duyệt mặc định **chặn** request từ trang A gọi API của server B (chống hack). Server phải nói "cho phép A gọi" qua header. Trong dự án ta chủ yếu dùng cùng domain (Next.js) nên hiếm khi gặp; sẽ gặp khi frontend gọi thẳng LiveKit server → cần cấu hình CORS/allowed origins ở đó.
+Trình duyệt mặc định **chặn** trang ở origin A gọi API ở origin B. Server B phải trả header cho phép.
+
+**Trong dự án:** REST gọi `https://app…/api` (cùng origin với trang, Next chuyển tiếp sang Nest) nên trình duyệt không cần CORS cho các fetch đó. Socket.io và LiveKit là origin khác (`api.`, `live.`) — Nest `enableCors` và LiveKit `allowed origins` phải khai đúng URL của web.

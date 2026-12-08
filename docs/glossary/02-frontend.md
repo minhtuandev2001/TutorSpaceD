@@ -43,25 +43,24 @@ Quy tắc: hook chỉ gọi trong component, gọi ở **đầu hàm**, không g
 Next.js là framework xây trên React, thêm: điều hướng trang, gọi server, tối ưu tốc độ. **App Router** = cách tổ chức theo folder:
 
 ```
-app/
+web/src/app/
 ├── layout.tsx            ← khung chung mọi trang (nav, footer)
 ├── page.tsx              ← trang chủ "/"
-├── classes/
-│   ├── page.tsx          ← "/classes" — danh sách lớp
-│   └── [id]/page.tsx     ← "/classes/12" — [id] là phần động
-└── api/classes/route.ts  ← API backend "/api/classes"
+├── tutor/classes/
+│   ├── page.tsx          ← "/tutor/classes"
+│   └── [id]/page.tsx     ← "/tutor/classes/12"
 ```
 
-Quy ước tên file: `page.tsx` = trang, `layout.tsx` = khung, `route.ts` = API, folder `[tên]` = tham số động.
+`page.tsx` = trang, `layout.tsx` = khung, folder `[tên]` = tham số động. **Không** có `app/api` nghiệp vụ — URL `/api/...` là rewrite sang Nest (bài 01).
 
 ## 6. Server Component vs Client Component {#6}
 
 Điểm đặc biệt của Next.js 15:
 
-- **Server Component** (mặc định): chạy trên server, gửi HTML về — tốt cho phần cần đọc DB (danh sách lớp). Không dùng `useState`.
-- **Client Component** (thêm `'use client'` đầu file): chạy trong trình duyệt — cần khi có tương tác (form, nút bật mic, timer).
+- **Server Component** (mặc định): chạy trên server Next, gửi HTML về. Không dùng `useState`. Muốn dữ liệu thì `fetch` sang Nest và chuyển cookie — **không** mở PostgreSQL ở đây.
+- **Client Component** (thêm `'use client'` đầu file): chạy trong trình duyệt — form, nút bật mic, timer. Gọi `/api/...` bằng TanStack Query.
 
-**Quy tắc trong dự án:** trang lớn (danh sách lớp) = Server Component; phần bấm được (nút "Tạo lớp", modal) = Client Component. Không lạm dụng `'use client'` — càng nhiều client component, trình duyệt càng nặng.
+**Quy tắc trong dự án:** trang lớn có thể là Server Component; phần bấm được (nút "Tạo lớp", modal) là Client Component. Không lạm dụng `'use client'`.
 
 ## 7. Tailwind CSS {#7}
 

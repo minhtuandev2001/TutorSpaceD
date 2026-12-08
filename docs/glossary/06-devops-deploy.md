@@ -26,7 +26,9 @@ LIVEKIT_API_SECRET=secret-dai-ngau-nhien
 ```
 
 - `.env.example` (commit lên Git): danh sách tên biến cần có, giá trị để trống hoặc giả.
-- Trên Vercel: đặt trong Settings → Environment Variables.
+- `web/.env`: `API_INTERNAL_URL`, `NEXT_PUBLIC_WS_URL` — không có mật khẩu DB, không có `JWT_SECRET`.
+- `api/.env`: `DATABASE_URL`, `JWT_SECRET`, Redis, R2, LiveKit, Resend.
+- Trên Vercel chỉ biến của web. Trên VPS chỉ biến của API.
 
 ## 3. Git cơ bản {#3}
 
@@ -50,7 +52,7 @@ docker run -e POSTGRES_PASSWORD=123456 -p 5432:5432 postgres:16
 # chạy PostgreSQL 16 trên máy bạn, cổng 5432, không cần cài PostgreSQL
 ```
 
-**Trong dự án:** local dùng Docker chạy PostgreSQL + Redis (bài 02); production dùng Docker chạy LiveKit server (bài 16, 28).
+**Trong dự án:** local dùng Docker cho PostgreSQL + Redis (bài 02). Production dùng Docker trên VPS cho Nest API, worker BullMQ, LiveKit (bài 16, 28). Web Next.js nằm trên Vercel, không trong compose đó.
 
 ## 5. Docker Compose {#5}
 

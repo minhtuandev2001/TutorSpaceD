@@ -20,9 +20,9 @@ lớp học            + nhắc lịch         + thông báo         (video+bả
 
 | Bài | Việc | Phụ thuộc |
 |---|---|---|
-| 01 | Khởi tạo dự án (Next.js, TS, Tailwind, shadcn) | — |
+| 01 | Khởi tạo `web/` (Next.js) + `api/` (NestJS) | — |
 | 02 | TypeORM + PostgreSQL + migration đầu tiên | 01 |
-| 03 | Đăng ký & đăng nhập (Auth.js) | 01, 02 |
+| 03 | Đăng ký & đăng nhập (Nest JWT + Google) | 01, 02 |
 | 04 | Phân quyền gia sư/học sinh | 03 |
 | 05 | Quản lý lớp học (CRUD + danh sách HS) | 02, 04 |
 | 06 | Mời học sinh bằng mã tham gia | 05 |
@@ -91,8 +91,8 @@ lớp học            + nhắc lịch         + thông báo         (video+bả
 
 1. **Mỗi bài xong phải chạy được** — không để dở và sang bài tiếp.
 2. **Mỗi thay đổi schema = migration mới**, commit riêng.
-3. **Mỗi bài có commit git riêng** với message mô tả bài (`lesson-05: class management`). Đó là "nhật ký học" của bạn.
-4. Gặp thuật ngữ lạ → tra `glossary/`. Không hiểu bước → đọc lại phần "Vì sao".
+3. **Mỗi bước thực hành có commit** theo quy ước `bai-XX buoc-Y: mo-ta-ngan`. Xong bài thì `git tag bai-XX`.
+4. Gặp thuật ngữ lạ → tra [`../thuat-ngu.md`](../thuat-ngu.md). Không hiểu bước → đọc lại **Ý nghĩa** và phần lý thuyết.
 5. Yêu cầu mới phát sinh ngoài danh sách → ghi vào backlog trong `02-danh-sach-chuc-nang.md`, không phá thứ tự bài.
 
 ## Ước lượng thời gian (1 người, học đi làm)

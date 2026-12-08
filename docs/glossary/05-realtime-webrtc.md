@@ -30,7 +30,7 @@ socket.emit('join-session', 'session-45');
 socket.on('hand-raised', (data) => { /* hiện badge ✋ */ });
 ```
 
-**Trong dự án:** mỗi buổi học = 1 room Socket.io. Chat, tay giơ, trạng thái khóa phòng chạy qua đây. LiveKit lo video riêng (mục 7) — Socket.io không truyền video.
+**Trong dự án:** Socket.io là `@WebSocketGateway` trong Nest (`api/`). Mỗi buổi học = 1 room. Chat, tay giơ, trạng thái khóa phòng chạy qua đây. LiveKit lo video riêng (mục 7) — Socket.io không truyền video. Client nối thẳng origin API bằng JWT ngắn hạn, không đi qua rewrite của Next.
 
 ## 4. WebRTC {#4}
 

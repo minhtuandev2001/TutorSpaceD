@@ -1,109 +1,135 @@
-# 📚 TutorSpaceD — Tài liệu học & xây dựng dự án
+# Giáo trình: TutorSpaceD — fullstack cho gia sư online
 
-> **TutorSpaceD** là web cho phép **gia sư quản lý lớp học, lịch giảng dạy, phòng học trực tuyến và hệ thống bài tập** — dành cho gia sư dạy học sinh (không có vai trò phụ huynh).
->
-> Dự án này sinh ra với 2 mục tiêu: (1) có một sản phẩm thật để dùng, (2) **là lộ trình học lập trình web fullstack** — mỗi chức năng là một "bài học" có hướng dẫn từng bước.
+**TutorSpaceD** là web giúp gia sư quản lý lớp, lịch, phòng học trực tuyến và bài tập. Giáo trình này vừa xây sản phẩm thật, vừa dạy NestJS + Next.js + PostgreSQL theo từng bài.
+
+Kiến trúc đích (chi tiết ở [`plan/03-tech-stack-va-kien-truc.md`](./plan/03-tech-stack-va-kien-truc.md)):
+
+```
+  Trình duyệt ──HTTPS /api/*──► web (Next.js) ──rewrite──► api (NestJS ESM)
+                     │                                      │
+                     └── WebRTC / LiveKit ──────────────────┘
+```
+
+- **`web/`:** giao diện Next.js. Không kết nối database, không giữ `JWT_SECRET`.
+- **`api/`:** NestJS với `"type": "module"`. Mọi luật nghiệp vụ, SQL, auth, hàng đợi, Socket.io.
+- **Media:** LiveKit (+ Egress), sync bảng trắng — process riêng trên VPS.
 
 ---
 
-## 🗺️ Cấu trúc tài liệu
+## Cách học
+
+1. Đọc [`plan/01-tong-quan-du-an.md`](./plan/01-tong-quan-du-an.md) → [`plan/04-lo-trinh-toan-du-an.md`](./plan/04-lo-trinh-toan-du-an.md) trước khi làm bài 01.
+2. Mỗi bài là một (hoặc vài) file `docs/bai-XX-*.md`. Bài dài được tách: `bai-01-….md`, `bai-01-…01.md`, …
+3. Mỗi bài có **Phần 1 – Lý thuyết** và **Phần 2 – Thực hành**. Mỗi bước thực hành ghi rõ:
+   - **Mục đích** của bước.
+   - Tạo file nào, ở đâu (kèm lệnh).
+   - **Toàn bộ code**, kèm **giải thích từng dòng**: dòng đó làm gì và vì sao phải viết như vậy.
+   - **Kết quả mong đợi** khi chạy.
+   - **Ý nghĩa**: rút ra được gì.
+   - Lệnh **commit** với message cụ thể.
+4. Bạn **tự gõ lại** code (không copy-paste), chạy, rồi so sánh với kết quả mong đợi.
+5. Cuối mỗi bài có **câu hỏi kiểm tra**. Trả lời vào `docs/tra-loi/bai-XX.md` và commit cùng bước cuối.
+6. Gặp thuật ngữ lạ → [`thuat-ngu.md`](./thuat-ngu.md).
+7. Làm xong một bài thì có thể nhắn "xong bài XX" để được review trước khi sang bài tiếp.
+
+### Quy ước commit
 
 ```
-docs/
-├── README.md                     ← bạn đang ở đây (bản đồ toàn bộ)
-├── plan/                         ← KẾ HOẠCH DỰ ÁN (đọc trước khi làm)
-│   ├── 01-tong-quan-du-an.md           Dự án là gì, ai dùng, luồng nghiệp vụ
-│   ├── 02-danh-sach-chuc-nang.md       TOÀN BỘ chức năng của dự án hoàn chỉnh
-│   ├── 03-tech-stack-va-kien-truc.md   Công nghệ chọn và lý do
-│   └── 04-lo-trinh-toan-du-an.md       Thứ tự làm, giai đoạn, tiêu chí xong
-├── glossary/                     ← TỪ ĐIỂN (đọc khi gặp thuật ngữ lạ)
-│   ├── README.md                       Cách dùng từ điển + mục lục
-│   ├── 01-web-api-co-ban.md            Web, HTTP, API, JSON, REST...
-│   ├── 02-frontend.md                  React, Next.js, component, state...
-│   ├── 03-backend-orm.md               Server, TypeORM, Repository, Migration...
-│   ├── 04-database.md                  PostgreSQL, bảng, quan hệ, index...
-│   ├── 05-realtime-webrtc.md           WebSocket, Video SDK, SFU, TURN...
-│   └── 06-devops-deploy.md             Docker, CI/CD, deploy, biến môi trường...
-└── lessons/                      ← BÀI LÀM (thứ tự từ 01 → 28)
-    ├── 01-khoi-tao-du-an/
-    ├── 02-typeorm-postgres/
-    ├── ... (mỗi folder = 1 chức năng/việc)
-    └── 28-deploy-production/
+bai-XX buoc-Y: <mo-ta-ngan>
 ```
+
+Ví dụ: `bai-01 buoc-2: tao web bang create-next-app`.  
+Khi xong cả bài: `git tag bai-XX`.
+
+Xem lịch sử: `git log --oneline`. Quay lại đúng thời điểm một bài: `git checkout bai-05` (quay về nhánh: `git checkout main`).
+
+### Cấu trúc repo (sau khi làm vài bài)
+
+```
+TutorSpaceD/
+├── docs/                 # giáo trình, thuật ngữ, câu trả lời
+├── web/                  # Next.js (bài 01+)
+├── api/                  # NestJS ESM (bài 01+)
+└── docker-compose.yml    # Postgres + Redis (bài 02+)
+```
+
+Ban đầu repo chỉ có `docs/`. Bạn tạo `web/` và `api/` ở bài 01.
 
 ---
 
-## 🎓 Cách học với bộ tài liệu này
-
-1. **Đọc `plan/01` → `plan/04`** để hiểu bạn đang xây cái gì và đi tới đâu.
-2. **Làm các bài trong `lessons/` theo đúng thứ tự** — mỗi bài xây trên bài trước.
-3. **Khi gặp thuật ngữ lạ** → mở `glossary/` (mục lục ở `glossary/README.md`) để đối chiếu.
-4. Mỗi bài làm có cấu trúc thống nhất:
-
-```
-🎯 Mục tiêu         — làm xong bài này có được gì
-🧠 Kiến thức cần     — khái niệm + link glossary
-📋 Các bước         — từng bước làm, mỗi bước có phần "Vì sao làm bước này"
-✅ Tiêu chí hoàn thành — cách kiểm tra bài đã xong đúng chưa
-📝 Tự kiểm tra      — câu hỏi giúp bạn chắc chắn đã hiểu, không chỉ làm theo
-```
-
-> ⚠️ **Quy tắc vàng khi học:** đừng chỉ copy code. Sau mỗi bước, thử tự trả lời "vì sao bước này tồn tại?". Nếu không trả lời được → đọc lại phần giải thích hoặc tìm trong glossary.
-
----
-
-## 📚 Danh sách 28 bài (theo thứ tự làm)
+## Lộ trình
 
 ### Giai đoạn A — Nền tảng (bài 01–07)
-| Bài | Tên | Nội dung chính |
-|---|---|---|
-| 01 | Khởi tạo dự án | Next.js, TypeScript, Tailwind, shadcn/ui, cấu trúc folder |
-| 02 | TypeORM + PostgreSQL | Kết nối DB, entity đầu tiên, migration |
-| 03 | Đăng ký & đăng nhập | Auth.js, session, hash mật khẩu |
-| 04 | Phân quyền gia sư/học sinh | Role, guard, middleware |
-| 05 | Quản lý lớp học | CRUD lớp, quan hệ N-N |
-| 06 | Mời học sinh bằng code | Sinh mã tham gia, join lớp |
-| 07 | Upload file lên R2 | Presigned URL, lưu ảnh/file |
 
-### Giai đoạn B — Lịch giảng dạy (bài 08–10)
-| Bài | Tên | Nội dung chính |
-|---|---|---|
-| 08 | Buổi học đơn lẻ | Entity sessions, tạo/hiển thị buổi |
-| 09 | Lịch lặp định kỳ | rrule, sinh chuỗi buổi, override buổi lẻ |
-| 10 | UI lịch tổng & lịch lớp | Component calendar, màu lớp, lọc |
+Trạm kiểm tra: *Tạo tài khoản gia sư → tạo lớp → nhận mã → học sinh đăng ký, nhập mã → vào được lớp.*
+
+| Bài | File | Nội dung |
+| --- | --- | --- |
+| 01 | [`bai-01-khoi-tao-du-an.md`](./bai-01-khoi-tao-du-an.md) | `web/` Next.js + `api/` NestJS ESM, rewrite `/api`, CI |
+| 02 | [`bai-02-typeorm-postgres.md`](./bai-02-typeorm-postgres.md) | Docker Postgres/Redis, TypeORM, migration `users`, health |
+| 03 | [`bai-03-auth-dang-ky-dang-nhap.md`](./bai-03-auth-dang-ky-dang-nhap.md) | Đăng ký/đăng nhập, JWT cookie, Google |
+| 04 | [`bai-04-phan-quyen-role-guard.md`](./bai-04-phan-quyen-role-guard.md) | Guard, role, format `{ data }` / `{ error }` |
+| 05 | [`bai-05-quan-ly-lop-hoc.md`](./bai-05-quan-ly-lop-hoc.md) | CRUD lớp, N-N học sinh |
+| 06 | [`bai-06-ma-tham-gia.md`](./bai-06-ma-tham-gia.md) | Mã tham gia lớp |
+| 07 | [`bai-07-upload-file-r2.md`](./bai-07-upload-file-r2.md) | Presigned URL Cloudflare R2 |
+
+### Giai đoạn B — Lịch (bài 08–10)
+
+Trạm kiểm tra: *Lịch lặp T3–T5 19h → dời 1 buổi → nghỉ 1 buổi → lịch tổng đúng màu.*
+
+| Bài | File | Nội dung |
+| --- | --- | --- |
+| 08 | [`bai-08-buoi-hoc-don-le.md`](./bai-08-buoi-hoc-don-le.md) | Entity sessions, tạo buổi |
+| 09 | [`bai-09-lich-lap-dinh-ky.md`](./bai-09-lich-lap-dinh-ky.md) | rrule, override, nghỉ/dời |
+| 10 | [`bai-10-ui-lich.md`](./bai-10-ui-lich.md) | Calendar UI |
 
 ### Giai đoạn C — Bài tập (bài 11–15)
-| Bài | Tên | Nội dung chính |
-|---|---|---|
-| 11 | Giao bài tập | Entity assignments, form giao bài |
-| 12 | Học sinh nộp bài | Submissions, trạng thái nộp/trễ |
-| 13 | Chấm bài | Màn hình chấm, điểm + nhận xét |
-| 14 | Thông báo in-app | Realtime notify, badge |
-| 15 | Email nhắc lịch | BullMQ queue, job định giờ |
+
+Trạm kiểm tra: *Giao bài → nộp ảnh → chấm 3 bài → thông báo + email.*
+
+| Bài | File | Nội dung |
+| --- | --- | --- |
+| 11 | [`bai-11-giao-bai-tap.md`](./bai-11-giao-bai-tap.md) | Assignments |
+| 12 | [`bai-12-nop-bai.md`](./bai-12-nop-bai.md) | Submissions, muộn |
+| 13 | [`bai-13-cham-bai.md`](./bai-13-cham-bai.md) | Chấm điểm + nhận xét |
+| 14 | [`bai-14-thong-bao-in-app.md`](./bai-14-thong-bao-in-app.md) | Socket.io trên Nest |
+| 15 | [`bai-15-email-nhac-lich.md`](./bai-15-email-nhac-lich.md) | BullMQ + Resend |
 
 ### Giai đoạn D — Phòng học (bài 16–22)
-| Bài | Tên | Nội dung chính |
-|---|---|---|
-| 16 | Cài LiveKit server | SFU, TURN, Docker, token |
-| 17 | Video + audio | LiveKit client, join phòng |
-| 18 | Quyền điều khiển của gia sư | Tắt mic học sinh, khóa phòng |
-| 19 | Bảng trắng (tldraw) | Sync multiplayer, upload đề |
-| 20 | Chat thời gian thực | Socket.io, lưu tin nhắn |
-| 21 | Share màn hình & giơ tay | Screen share, hàng đợi tay giơ |
-| 22 | Ghi hình buổi học | LiveKit Egress, lưu MP4, trang xem lại |
+
+Trạm kiểm tra: *Lớp thật 45 phút: video, bảng trắng, chat, giơ tay, share, lưu vết.*
+
+| Bài | File | Nội dung |
+| --- | --- | --- |
+| 16 | [`bai-16-livekit-server.md`](./bai-16-livekit-server.md) | LiveKit + TURN + token |
+| 17 | [`bai-17-video-audio.md`](./bai-17-video-audio.md) | Join phòng |
+| 18 | [`bai-18-quyen-dieu-khien.md`](./bai-18-quyen-dieu-khien.md) | Tắt mic, khóa phòng |
+| 19 | [`bai-19-bang-trang-tldraw.md`](./bai-19-bang-trang-tldraw.md) | Bảng trắng |
+| 20 | [`bai-20-chat-phong-hoc.md`](./bai-20-chat-phong-hoc.md) | Chat |
+| 21 | [`bai-21-share-man-hinh-gio-tay.md`](./bai-21-share-man-hinh-gio-tay.md) | Share + giơ tay |
+| 22 | [`bai-22-ghi-hinh-buoi-hoc.md`](./bai-22-ghi-hinh-buoi-hoc.md) | Egress → R2 |
 
 ### Giai đoạn E — Hoàn thiện (bài 23–28)
-| Bài | Tên | Nội dung chính |
-|---|---|---|
-| 23 | Trắc nghiệm tự chấm | Đề trắc nghiệm, chấm tự động |
-| 24 | Sổ điểm & xuất Excel | Tổng hợp điểm, export file |
-| 25 | Báo cáo sau buổi | Gia sư viết feedback, học sinh nhận |
-| 26 | Giao diện học sinh (mobile) | Mobile-first, luồng nộp ảnh 3 chạm |
-| 27 | Trang quản trị (admin) | Quản lý user, thống kê |
-| 28 | Deploy production | VPS, Docker, domain, HTTPS, monitoring |
+
+Trạm kiểm tra: *1–2 gia sư thật dùng 2 tuần trên production.*
+
+| Bài | File | Nội dung |
+| --- | --- | --- |
+| 23 | [`bai-23-trac-nghiem-tu-cham.md`](./bai-23-trac-nghiem-tu-cham.md) | Trắc nghiệm |
+| 24 | [`bai-24-so-diem-excel.md`](./bai-24-so-diem-excel.md) | Sổ điểm + Excel |
+| 25 | [`bai-25-bao-cao-sau-buoi.md`](./bai-25-bao-cao-sau-buoi.md) | Báo cáo buổi |
+| 26 | [`bai-26-giao-dien-hoc-sinh-mobile.md`](./bai-26-giao-dien-hoc-sinh-mobile.md) | Mobile HS |
+| 27 | [`bai-27-trang-admin.md`](./bai-27-trang-admin.md) | Admin |
+| 28 | [`bai-28-deploy-production.md`](./bai-28-deploy-production.md) | Deploy |
 
 ---
 
-## 🚀 Bắt đầu từ đâu?
+## Tài liệu kèm theo
 
-→ Mở [`lessons/01-khoi-tao-du-an/huong-dan.md`](../lessons/01-khoi-tao-du-an/huong-dan.md) và bắt tay vào làm.
+- [`thuat-ngu.md`](./thuat-ngu.md): bảng thuật ngữ nhanh, bổ sung dần sau mỗi bài.
+- [`glossary/`](./glossary/): giải thích dài hơn theo nhóm (web, frontend, Nest/ORM, DB, realtime, devops).
+- [`plan/`](./plan/): tổng quan sản phẩm, danh sách chức năng, tech stack, lộ trình phụ thuộc.
+- [`tra-loi/`](./tra-loi/): chỗ bạn viết câu trả lời cuối bài.
+- [`_STYLE-GUIDE.md`](./_STYLE-GUIDE.md): quy ước viết bài (cho người soạn giáo trình).
+
+Mỗi bài dài được tách: mở file không số trước (lý thuyết + bước đầu), rồi file `…01.md` (phần tiếp).
